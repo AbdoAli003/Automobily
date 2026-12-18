@@ -1,0 +1,306 @@
+﻿/* ================= الصفحة ================= */
+.login-page {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 90vh;
+    margin: 1rem 0;
+    padding: 2.5rem 1rem;
+    border-radius: 28px;
+    font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at 15% 15%, rgba(59, 130, 246, .40), transparent 45%), radial-gradient(circle at 90% 85%, rgba(14, 165, 233, .25), transparent 40%), linear-gradient(135deg, #0b1226 0%, #1e3a8a 100%);
+}
+
+/* ================= الكارت ================= */
+.main-form {
+    width: 100%;
+    max-width: 460px;
+    padding: 2.25rem 2rem 1.75rem;
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .97);
+    color: var(--ink);
+    box-shadow: 0 30px 60px rgba(2, 6, 23, .5);
+    animation: rise .5s ease both;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ================= الهيدر ================= */
+.form-head {
+    margin-bottom: 1.6rem;
+    text-align: center;
+}
+
+.form-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: .8rem;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--primary), #38bdf8);
+    font-size: 1.9rem;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, .4);
+}
+
+.form-head h3 {
+    margin: 0 0 .35rem;
+    font-size: 1.7rem;
+    font-weight: 900;
+}
+
+.form-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .98rem;
+}
+
+/* ================= الحقول ================= */
+.field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.1rem;
+}
+
+    .field label,
+    .field-title {
+        margin-bottom: .4rem;
+        font-size: .92rem;
+        font-weight: 800;
+    }
+
+/* ================= تبديل إيميل / هاتف ================= */
+.method-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .35rem;
+    padding: .3rem;
+    border-radius: 14px;
+    background: #f1f5f9;
+}
+
+.seg {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 !important;
+    padding: .65rem .5rem;
+    border-radius: 11px;
+    color: var(--muted);
+    font-size: .92rem;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+    transition: background .2s, color .2s, box-shadow .2s;
+}
+
+    /* الـ radio الأصلي بيتولد من InputRadio فمحتاج ::deep */
+    .seg ::deep input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .seg:hover:not(.active) {
+        color: var(--ink);
+    }
+
+    .seg.active {
+        background: #fff;
+        color: var(--primary);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, .12);
+    }
+
+    .seg:has(input:focus-visible) {
+        outline: 3px solid rgba(37, 99, 235, .35);
+    }
+
+/* ================= الـ inputs ================= */
+.main-form ::deep .form-control {
+    width: 100%;
+    padding: .8rem 1rem;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background-color: #f8fafc;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+
+    .main-form ::deep .form-control::placeholder {
+        color: #94a3b8;
+        font-weight: 500;
+    }
+
+    .main-form ::deep .form-control:hover {
+        border-color: #bfdbfe;
+        background-color: #fff;
+    }
+
+    .main-form ::deep .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        background-color: #fff;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, .16);
+    }
+
+.main-form ::deep .ltr-input {
+    direction: ltr;
+    text-align: right;
+}
+
+.main-form ::deep .form-control.modified.valid {
+    border-color: #86efac;
+}
+
+.main-form ::deep .form-control.invalid {
+    border-color: var(--danger);
+    background-color: var(--danger-soft);
+}
+
+    .main-form ::deep .form-control.invalid:focus {
+        box-shadow: 0 0 0 4px rgba(220, 38, 38, .16);
+    }
+
+.main-form ::deep .validation-message {
+    margin-top: .35rem;
+    color: var(--danger);
+    font-size: .84rem;
+    font-weight: 700;
+}
+
+/* ================= الباسورد + زرار العين ================= */
+.password-wrap {
+    position: relative;
+}
+
+    .password-wrap ::deep .form-control {
+        padding-left: 3rem;
+    }
+
+.eye-btn {
+    position: absolute;
+    top: 50%;
+    left: .5rem;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+    .eye-btn:hover {
+        background: #e2e8f0;
+    }
+
+/* ================= رسالة الخطأ ================= */
+.alert-box {
+    margin-bottom: 1rem;
+    padding: .85rem 1rem;
+    border-right: 4px solid var(--danger);
+    border-radius: 12px;
+    background: var(--danger-soft);
+    color: #991b1b;
+    font-size: .92rem;
+    font-weight: 700;
+}
+
+/* ================= الزرار ================= */
+.login-buttons {
+    margin-top: 1.4rem;
+}
+
+.btn-main {
+    width: 100%;
+    padding: .95rem 1rem;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), #3b82f6);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 10px 22px rgba(37, 99, 235, .4);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+}
+
+    .btn-main:hover:not(:disabled) {
+        filter: brightness(1.08);
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px rgba(37, 99, 235, .5);
+    }
+
+    .btn-main:active:not(:disabled) {
+        transform: scale(.98);
+    }
+
+    .btn-main:disabled {
+        background: #94a3b8;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+/* ================= الفوتر ================= */
+.form-foot {
+    margin: 1.4rem 0 0;
+    color: var(--muted);
+    font-size: .95rem;
+    text-align: center;
+}
+
+    .form-foot a {
+        color: var(--primary);
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+        .form-foot a:hover {
+            text-decoration: underline;
+        }
+
+/* ================= موبايل ================= */
+@media (max-width: 600px) {
+    .login-page {
+        padding: 1.2rem .6rem;
+        border-radius: 18px;
+    }
+
+    .main-form {
+        padding: 1.6rem 1.1rem 1.3rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

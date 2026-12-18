@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Automobily.Contracts/Automobily.Contracts.csproj" Id="c901bb2c-1392-448f-8d49-c797db3616dd" />
+  <Project Path="Automobily.Data/Automobily.Data.csproj" />
+  <Project Path="Automobily.Entities/Automobily.Entities.csproj" />
+  <Project Path="Automobily.WebApi.WasmClient/Automobily.WebApi.WasmClient.csproj" />
+  <Project Path="Automobily.WebApi/Automobily.WebApi.csproj" />
+</Solution>

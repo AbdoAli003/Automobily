@@ -1,0 +1,30 @@
+﻿@page "/customer/{id}"
+@using Automobily.Entities @* To use Customer *@
+@using Automobily.Contracts @* To use Car *@
+@inject HttpClient Http
+
+
+@if (customer is null)
+{
+    <p><em>جار التحميل...</em></p>
+}
+else
+{
+    <div>
+        <h3>المعرف:  @customer.CustomerId</h3>
+        <h3>الاسم : @customer.CustomerName</h3>
+        <h3>رقم الهاتف : @customer.Phone</h3>
+        <h3 />
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public string? Id { get; set; }
+    public Customer? customer { get; set; }
+    protected override async Task OnInitializedAsync()
+    {
+        customer = await Http.GetFromJsonAsync<Customer>($"/customer/{Id}");
+    }
+}

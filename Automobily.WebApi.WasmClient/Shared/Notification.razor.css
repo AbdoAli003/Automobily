@@ -1,0 +1,258 @@
+﻿.notification-success {
+    /* ---- Tokens (light) ------------------------------------------------ */
+    --n-surface: #ffffff;
+    --n-surface-hover: #fbfdfc;
+    --n-border: #dfe7e3;
+    --n-text: #14231d;
+    --n-muted: #5d6f67;
+    --n-accent: #0f9d6e;
+    --n-accent-deep: #0a7a55;
+    --n-accent-soft: #e4f6ee;
+    --n-focus: #0f9d6e;
+    --n-shadow: 0 1px 2px rgba(16, 40, 30, .06), 0 8px 16px -4px rgba(16, 40, 30, .10), 0 24px 48px -12px rgba(16, 40, 30, .18);
+    --n-duration: 2s; /* keep equal to the Task.Delay(2000) in the component */
+    /* ---- Layout -------------------------------------------------------- */
+    position: fixed;
+    inset-block-start: max(1.25rem, env(safe-area-inset-top));
+    inset-inline-end: 1.25rem;
+    z-index: 1100;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    inline-size: max-content;
+    min-inline-size: 18rem;
+    max-inline-size: min(26rem, calc(100vw - 2.5rem));
+    padding-block: .875rem;
+    padding-inline: .875rem .75rem;
+    overflow: hidden;
+    isolation: isolate;
+    /* ---- Surface ------------------------------------------------------- */
+    color: var(--n-text);
+    background: var(--n-surface);
+    border: 1px solid var(--n-border);
+    border-radius: 14px;
+    box-shadow: var(--n-shadow);
+    font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif;
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: -.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    animation: notification-enter .42s cubic-bezier(.2, .9, .25, 1.05) both;
+}
+
+    /* Timer line: the one memorable detail. Drains from full width to nothing. */
+    .notification-success::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        block-size: 3px;
+        background: linear-gradient(90deg, var(--n-accent-deep), var(--n-accent));
+        transform-origin: left center;
+        animation: notification-timer var(--n-duration) linear both;
+        z-index: -1;
+    }
+
+[dir="rtl"] .notification-success::after {
+    transform-origin: right center;
+}
+
+/* ---- Message text ------------------------------------------------------- */
+.notification-success > span:not(.notification-icon) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+/* ---- Icon: green disc with a drawn-in check ------------------------------ */
+.notification-icon {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--n-accent-soft);
+    animation: notification-icon-pop .5s cubic-bezier(.3, 1.6, .5, 1) .08s both;
+}
+
+    /* The check mark itself (CSS mask so it inherits the accent colour) */
+    .notification-icon::before {
+        content: "";
+        inline-size: 1rem;
+        block-size: 1rem;
+        background: var(--n-accent-deep);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    /* A single soft ring that radiates once when the toast appears */
+    .notification-icon::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--n-accent) 45%, transparent);
+        animation: notification-ring .9s ease-out .15s both;
+    }
+
+/* ---- Close button ------------------------------------------------------- */
+.notification-close {
+    position: relative;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--n-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .15s ease, color .15s ease, transform .15s ease;
+}
+
+    .notification-close::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        inline-size: .75rem;
+        block-size: .75rem;
+        background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    .notification-close:hover {
+        background: color-mix(in srgb, var(--n-text) 7%, transparent);
+        color: var(--n-text);
+    }
+
+    .notification-close:active {
+        transform: scale(.92);
+    }
+
+    .notification-close:focus-visible {
+        outline: 2px solid var(--n-focus);
+        outline-offset: 2px;
+        color: var(--n-text);
+    }
+
+/* ---- Keyframes ----------------------------------------------------------- */
+@keyframes notification-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-14px) scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes notification-timer {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes notification-icon-pop {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes notification-ring {
+    from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--n-accent) 45%, transparent);
+    }
+
+    to {
+        box-shadow: 0 0 0 12px transparent;
+    }
+}
+
+/* ---- Dark mode ----------------------------------------------------------- 
+@media (prefers-color-scheme: dark) {
+    .notification-success {
+        --n-surface: #14201b;
+        --n-surface-hover: #182621;
+        --n-border: #243830;
+        --n-text: #eaf5f0;
+        --n-muted: #8ea69b;
+        --n-accent: #34d399;
+        --n-accent-deep: #34d399;
+        --n-accent-soft: rgba(52, 211, 153, .14);
+        --n-focus: #34d399;
+        --n-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 20px -6px rgba(0, 0, 0, .5), 0 28px 56px -14px rgba(0, 0, 0, .6);
+    }
+} */
+
+/* ---- Small screens: full-width bar pinned to the top --------------------- */
+@media (max-width: 30rem) {
+    .notification-success {
+        inset-inline: 1rem;
+        inline-size: auto;
+        min-inline-size: 0;
+        max-inline-size: none;
+    }
+}
+
+/* ---- Reduced motion: keep the information, drop the movement ------------- */
+@media (prefers-reduced-motion: reduce) {
+    .notification-success {
+        animation: notification-fade .2s ease both;
+    }
+
+    .notification-icon,
+    .notification-icon::after {
+        animation: none;
+    }
+
+    .notification-close {
+        transition: none;
+    }
+}
+
+@keyframes notification-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ---- Forced colors (Windows High Contrast) ------------------------------- */
+@media (forced-colors: active) {
+    .notification-success {
+        border-color: CanvasText;
+        box-shadow: none;
+    }
+
+        .notification-success::after {
+            background: Highlight;
+        }
+
+    .notification-icon::before,
+    .notification-close::before {
+        background: CanvasText;
+    }
+}

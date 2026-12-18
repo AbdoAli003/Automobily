@@ -1,0 +1,289 @@
+﻿@page "/"
+@using Automobily.Contracts.CarOptions
+@using Automobily.Contracts
+@inject HttpClient Http
+
+<PageTitle>Automobily - Home</PageTitle>
+
+<div class="home-container">
+    <section class="hero">
+        <div class="hero-content">
+            <nav class="hero-btn" aria-label="إجراءات الحساب">
+                <AuthorizeView>
+                    <NotAuthorized>
+                        <a href="/login" class="hero-link btn-login">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            تسجيل دخول
+                        </a>
+                        <a href="/customer/register" class="hero-link btn-signup">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="8.5" cy="7" r="4" />
+                                <line x1="20" y1="8" x2="20" y2="14" />
+                                <line x1="23" y1="11" x2="17" y2="11" />
+                            </svg>
+                            إنشاء حساب
+                        </a>
+                        <a href="/customer/register" class="hero-link btn-sell">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                            بيع عربيتك
+                        </a>
+                    </NotAuthorized>
+                    <Authorized>
+                        <a href="/sell-car" class="hero-link btn-sell">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                            بيع عربيتك
+                        </a>
+                    </Authorized>
+                </AuthorizeView>
+            </nav>
+            <span class="hero-tag">العربية اللي نفسك فيها, هنا هتلاقيها</span>
+            <p>هنا تقدر تعرض عربيتك للبيع أو تشتري عربية بأحسن سعر</p>
+            <div class="search-box">
+                <select value="@selectedBrandId" @onchange="BrandChanged">
+                    <option value="">اختر البراند</option>
+                    @foreach (BrandOption brand in Brands)
+                    {
+                        <option value="@brand.CarBrandId">
+                            @brand.ArabicName
+                        </option>
+                    }
+                </select>
+                <select value="@selectedModelId" @onchange="ModelChanged" disabled="@string.IsNullOrEmpty(selectedBrandId)">
+                    <option value="">اختر الموديل</option>
+                    @foreach (ModelOption model in Models)
+                    {
+                        <option value="@model.CarModelId">
+                            @model.ArabicModel
+                        </option>
+                    }
+                </select>
+                <select @bind="selectedYear" disabled="@string.IsNullOrEmpty(selectedModelId)">
+                    <option value="">اختر السنة</option>
+                    @foreach (string year in Years)
+                    {
+                        <option value="@year">
+                            @year
+                        </option>
+                    }
+                </select>
+                <button @onclick="SearchCars" disabled="@(!CanSearch || isSearching)">
+                    @(isSearching ? "جاري البحث..." : "ابحث")
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="search-error">@errorMessage</p>
+            }
+        </div>
+    </section>
+    <section class="home-cars">
+        @if (isSearching)
+        {
+            // If results have not loaded yet.
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="car-card skeleton-card">
+                    <div class="skeleton skeleton-img"></div>
+                    <div class="car-info">
+                        <div class="skeleton skeleton-line"></div>
+                        <div class="skeleton skeleton-line short"></div>
+                    </div>
+                </div>
+            }
+        }
+        else if (Results.Count > 0)
+        {
+            <div class="results-head">تم العثور على <strong>@Results.Count</strong> إعلان</div>
+
+            @foreach (CarDto car in Results)
+            {
+                <div class="card-wrapper">
+                    <a class="car-card" href="/cars/@car.CarId">
+                        <div class="car-media">
+                            @if (!string.IsNullOrEmpty(car.MainImageUrl))
+                            {
+                                <img src="@($"{Http.BaseAddress}car-images/{car.MainImageUrl}")"
+                                     alt="@($"{car.CarBrandAr} {car.CarModelAr}")" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="car-no-image">لا توجد صورة</div>
+                            }
+                            <span class="car-price-tag">@car.CarPrice.ToString("N0") جنيه</span>
+                            @if (car.IsNegotiable)
+                            {
+                                <span class="car-flag neg-yes">قابل للتفاوض</span>
+                            }
+                            else
+                            {
+                                <span class="car-flag neg-no">السعر نهائي</span>
+                            }
+                        </div>
+                        <div class="car-info">
+                            <h3 class="car-title">@car.CarBrandAr @car.CarModelAr</h3>
+                            <div class="car-chips">
+                                <span>@car.CarYear</span>
+                                <span>@car.CarKilos.ToString("N0") كم</span>
+                                <span>@car.TransmissionType</span>
+                            </div>
+                            <p class="car-desc">@car.CarDescription</p>
+                        </div>
+                    </a>
+                </div>
+            }
+        }
+        else if (hasSearched)
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🔍</div>
+                <h3>لا توجد نتائج مطابقة</h3>
+                <p>جرّب تغيّر الموديل أو السنة، أو ابحث بالبراند بس.</p>
+            </div>
+        }
+    </section>
+</div>
+
+@code
+{
+    private List<BrandOption> Brands = new();
+    private List<ModelOption> Models = new();
+    private List<string> Years = new();
+    private List<CarDto> Results = new();
+
+    private string? selectedBrandId;
+    private string? selectedModelId;
+    private string? selectedYear;
+
+    private bool isSearching;
+    private bool hasSearched;
+
+    private string? errorMessage;
+
+    private bool CanSearch => !string.IsNullOrEmpty(selectedBrandId);
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Brands = await Http.GetFromJsonAsync<List<BrandOption>>("brands") ?? new();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Couldn't load brands: {ex.Message}";
+        }
+    }
+
+    private async Task BrandChanged(ChangeEventArgs ev)
+    {
+        selectedBrandId = ev.Value?.ToString();
+
+        selectedModelId = null;
+        selectedYear = null;
+
+        // Models.Clear();
+        // Results.Clear();
+        //Years.Clear();
+
+        hasSearched = false;
+        errorMessage = null;
+
+        if (int.TryParse(selectedBrandId, out var brandId))
+        {
+            try
+            {
+                Models = await Http.GetFromJsonAsync<List<ModelOption>>($"brands/{brandId}/models") ?? new();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Couldn't load models: {ex.Message}";
+            }
+        }
+    }
+
+    private async Task ModelChanged(ChangeEventArgs ev)
+    {
+        selectedModelId = ev.Value?.ToString();
+
+        selectedYear = null;
+
+        //Years.Clear();
+        //Results.Clear();
+
+        hasSearched = false;
+        errorMessage = null;
+
+        if (int.TryParse(selectedModelId, out var modelId))
+        {
+            try
+            {
+                Years = await Http.GetFromJsonAsync<List<string>>($"models/{modelId}/years") ?? new();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Couldn't load years: {ex.Message}";
+            }
+        }
+
+    }
+
+    private async Task SearchCars()
+    {
+        if (!CanSearch)
+            return;
+
+        isSearching = true;
+        hasSearched = false;
+        errorMessage = null;
+        Results.Clear();
+
+        try
+        {
+
+            List<string> queryParams = new List<string> { $"brandId={selectedBrandId}" };
+
+            if (!string.IsNullOrEmpty(selectedModelId))
+            {
+                queryParams.Add($"modelId={selectedModelId}");
+            }
+            if (!string.IsNullOrEmpty(selectedYear))
+            {
+                queryParams.Add($"year={selectedYear!}");
+            }
+            string url = $"cars/search?{string.Join("&", queryParams)}";
+
+            await Task.Delay(3000); // Simulate 3 seconds of loading
+
+            Results = await Http.GetFromJsonAsync<List<CarDto>>(url) ?? new();
+
+            hasSearched = true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Couldn't load cars: {ex.Message}";
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+
+}

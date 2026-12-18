@@ -1,0 +1,238 @@
+﻿@page "/customer/register"
+
+@using Automobily.Contracts.Authentication
+@using System.Linq
+@using Microsoft.AspNetCore.Identity
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject NotificationService Notifications
+
+<div class="register-page" dir="rtl">
+    <div class="main-form">
+        <div class="form-head">
+            <div class="form-icon">🚗</div>
+            <h3>إنشاء حساب جديد</h3>
+            <p>سجّل الآن وابدأ بيع وشراء السيارات والتواصل مع البائعين مباشرة</p>
+        </div>
+
+        <EditForm EditContext="@editContext">
+            <DataAnnotationsValidator />
+
+            <div class="form-labels">
+                <div class="field">
+                    <label for="customerName">الاسم</label>
+                    <InputText id="customerName" class="form-control"
+                               @bind-Value="registerRequest.CustomerName" placeholder="الاسم بالكامل" />
+                    <ValidationMessage For="@(() => registerRequest.CustomerName)" />
+                </div>
+
+                <div class="field">
+                    <label for="customerCity">المحافظة</label>
+                    <InputSelect id="customerCity" class="form-control"
+                                 @bind-Value="registerRequest.CustomerCity">
+                        <option value="">اختر المحافظة</option>
+                        @foreach (var governorate in governorates)
+                        {
+                            <option value="@governorate">@governorate</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => registerRequest.CustomerCity)" />
+                </div>
+
+                <div class="field">
+                    <label for="Email">البريد الإلكتروني <span class="optional">(اختياري)</span></label>
+                    <InputText id="Email" class="form-control ltr-input"
+                               @bind-Value="registerRequest.Email" placeholder="example@email.com" />
+                    <ValidationMessage For="@(() => registerRequest.Email)" />
+                </div>
+
+                <div class="field">
+                    <label for="phone">رقم الهاتف <span class="optional">(اختياري)</span></label>
+                    <input id="phone" class="form-control ltr-input" type="tel"
+                           inputmode="numeric" maxlength="11"
+                           value="@registerRequest.Phone" @oninput="OnPhoneInput"
+                           placeholder="01xxxxxxxxx" />
+                    <ValidationMessage For="@(() => registerRequest.Phone)" />
+                </div>
+
+                <div class="field full">
+                    <label for="password">كلمة المرور</label>
+                    <InputText id="password" type="password" class="form-control ltr-input"
+                               @bind-Value="registerRequest.Password" placeholder="كلمة المرور" />
+                    <ValidationMessage For="@(() => registerRequest.Password)" />
+                </div>
+            </div>
+
+            @if (passwordErrors.Count > 0)
+            {
+                <ul class="error-list">
+                    @foreach (var error in passwordErrors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            }
+            @if (!string.IsNullOrWhiteSpace(identityError))
+            {
+                <div class="alert-box">@identityError</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(message))
+            {
+                <div class="alert-box">@message</div>
+            }
+
+            <div class="registration-buttons">
+                <button type="button" class="btn-main" disabled="@isSubmitting"
+                        @onclick="() => RegisterAsync(RegistrationMethod.Email)">
+                    @(isSubmitting ? "جاري الإنشاء..." : "تسجيل بالإيميل")
+                </button>
+                <button type="button" class="btn-alt" disabled="@isSubmitting"
+                        @onclick="() => RegisterAsync(RegistrationMethod.Phone)">
+                    @(isSubmitting ? "جاري الإنشاء..." : "تسجيل برقم الهاتف")
+                </button>
+            </div>
+        </EditForm>
+
+        <p class="form-foot">لديك حساب بالفعل؟ <a href="/customer/login">تسجيل الدخول</a></p>
+    </div>
+</div>
+
+@code {
+
+    private RegisterRequest registerRequest = new();
+
+    private bool isSubmitting;
+    private string message = "";
+    private string? identityError;
+
+    private EditContext editContext = null!;
+
+    private List<string> passwordErrors = new();
+
+    private readonly string[] governorates =
+    {
+    "القاهرة","الجيزة","الإسكندرية",
+    "الدقهلية","البحر الأحمر","البحيرة","الفيوم",
+    "الغربية","الإسماعيلية","المنوفية",
+    "المنيا","القليوبية","السويس",
+    "أسوان","أسيوط","بني سويف",
+    "بورسعيد","دمياط","الشرقية",
+    "جنوب سيناء","كفر الشيخ","مطروح",
+    "الأقصر","قنا","شمال سيناء",
+               "سوهاج"
+};
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        editContext = new EditContext(registerRequest);
+    }
+    private void OnPhoneInput(ChangeEventArgs e)
+    {
+        string input = e.Value?.ToString() ?? "";
+
+        registerRequest.Phone = new string(
+            input.Where(char.IsAsciiDigit)
+            .Take(11)
+            .ToArray());
+
+        editContext.NotifyFieldChanged(new FieldIdentifier((registerRequest), nameof(registerRequest.Phone)));
+    }
+    private async Task RegisterAsync(RegistrationMethod registrationMethod)
+    {
+        if (isSubmitting)
+            return;
+
+        passwordErrors.Clear();
+        identityError = null;
+
+        registerRequest.RegistrationMethod = registrationMethod;
+
+        if (!editContext.Validate())
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        message = "";
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("/customer/register", registerRequest);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Notifications.ShowSuccess("تم إنشاء الحساب بنجاح.");
+
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+
+                var errors = await response.Content.ReadFromJsonAsync<IdentityError[]>();
+
+                if (errors is not null)
+                {
+                    foreach (var error in errors)
+                    {
+                        if (error.Code.StartsWith("Password"))
+                        {
+                            passwordErrors.Add(GetPasswordErrorMessage(error.Code));
+                        }
+                        else
+                        {
+                            identityError = error.Description;
+                        }
+                    }
+                }
+
+                if (passwordErrors.Count == 0 &&
+                    string.IsNullOrWhiteSpace(identityError))
+                {
+                    identityError = "حدث خطأ أثناء إنشاء الحساب.";
+                }
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private string GetPasswordErrorMessage(string code)
+    {
+        string ret = null;
+
+        switch (code)
+        {
+            case "PasswordRequiresLower":
+                ret = "كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل (a-z).";
+                break;
+            case "PasswordRequiresUpper":
+                ret = "كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل (A-Z).";
+                break;
+            case "PasswordRequiresDigit":
+                ret = "كلمة المرور يجب أن تحتوي على رقم واحد على الأقل )0-9).";
+                break;
+            case "PasswordRequiresNonAlphanumeric":
+                ret = "كلمة المرور يجب أن تحتوي على رمز خاص واحد على الأقل (مثل @ أو # أو !).";
+                break;
+            case "PasswordTooShort":
+                ret = "كلمة المرور قصيرة جدًا.";
+                break;
+            case "PasswordRequiresUniqueChars":
+                ret = "كلمة المرور يجب أن تحتوي على عدد أكبر من الأحرف المختلفة.";
+                break;
+            default:
+                ret = "كلمة المرور لا تستوفي شروط الأمان المطلوبة.";
+                break;
+        }
+        return ret;
+    }
+
+}

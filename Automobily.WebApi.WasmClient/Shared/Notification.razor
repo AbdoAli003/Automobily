@@ -1,0 +1,67 @@
+﻿@implements IDisposable
+@inject NotificationService Notifications
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="notification-success" role="alert" @key="message">
+        <span class="notification-icon" />
+        <span>@message</span>
+        <button type="button" class="notification-close" aria-label="Close notification" @onclick="Hide"></button>
+    </div>
+}
+
+@code
+{
+    private string? message;
+    private CancellationTokenSource? cancellationTokenSource;
+
+    protected override void OnInitialized()
+    {
+        Notifications.OnShow += Show;
+    }
+
+    private void Show(string newMessage)
+    {
+        message = newMessage;
+        cancellationTokenSource?.Cancel();
+        cancellationTokenSource?.Dispose();
+
+        cancellationTokenSource = new();
+        var token = cancellationTokenSource.Token;
+
+        _ = HideAfterDelayAsync(token);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task HideAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(2000, token);
+
+            await InvokeAsync(() =>
+        {
+            message = null;
+            StateHasChanged();
+        });
+
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer notification replaced this one.
+        }
+    }
+
+    private void Hide()
+    {
+        cancellationTokenSource?.Cancel();
+        message = null;
+    }
+
+    public void Dispose()
+    {
+        Notifications.OnShow -= Show;
+        cancellationTokenSource?.Cancel();
+        cancellationTokenSource?.Dispose();
+    }
+}

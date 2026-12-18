@@ -1,0 +1,14 @@
+@Automobily.WebApi_HostAddress = http://localhost:5026
+
+@base_address = https://localhost:7163
+GET {{Automobily.WebApi_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{Automobily.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+

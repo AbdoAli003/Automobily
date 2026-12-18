@@ -1,0 +1,169 @@
+﻿@page "/login"
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject NotificationService Notifications
+@inject AutomobilyAuthenticationStateProvider AuthState
+
+<div class="login-page" dir="rtl">
+    <div class="main-form">
+        <div class="form-head">
+            <div class="form-icon">🔑</div>
+            <h3>تسجيل الدخول</h3>
+            <p>أهلاً بيك مرة تانية في Automobily</p>
+        </div>
+
+        <EditForm Model="@loginRequest" OnValidSubmit="LoginAsync">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <span class="field-title">تسجيل الدخول باستخدام</span>
+                <InputRadioGroup @bind-Value="loginMethod">
+                    <div class="method-switch">
+                        <label class="@(loginMethod == RegistrationMethod.Email ? "seg active" : "seg")">
+                            <InputRadio Value="@RegistrationMethod.Email" />
+                            <span>البريد الإلكتروني</span>
+                        </label>
+                        <label class="@(loginMethod == RegistrationMethod.Phone ? "seg active" : "seg")">
+                            <InputRadio Value="@RegistrationMethod.Phone" />
+                            <span>رقم الهاتف</span>
+                        </label>
+                    </div>
+                </InputRadioGroup>
+            </div>
+
+            <div class="field">
+                <label for="identifier">
+                    @(loginMethod == RegistrationMethod.Email ? "البريد الإلكتروني" : "رقم الهاتف")
+                </label>
+                <InputText id="identifier" class="form-control ltr-input"
+                           type="@(loginMethod == RegistrationMethod.Email ? "email" : "tel")"
+                           inputmode="@(loginMethod == RegistrationMethod.Email ? "email" : "numeric")"
+                           @bind-Value="loginRequest.Identifier"
+                           placeholder="@(loginMethod == RegistrationMethod.Email ? "example@email.com" : "01xxxxxxxxx")" />
+                <ValidationMessage For="@(() => loginRequest.Identifier)" />
+            </div>
+
+            <div class="field">
+                <label for="password">كلمة المرور</label>
+                <div class="password-wrap">
+                    <InputText id="password" class="form-control ltr-input"
+                               type="@(showPassword ? "text" : "password")"
+                               @bind-Value="loginRequest.Password" placeholder="••••••••" />
+                    <button type="button" class="eye-btn" aria-label="إظهار أو إخفاء كلمة المرور"
+                            @onclick="() => showPassword = !showPassword">
+                        @if (showPassword)
+                        {
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        }
+                    </button>
+                </div>
+                <ValidationMessage For="@(() => loginRequest.Password)" />
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="alert-box" role="alert">@errorMessage</div>
+            }
+
+            <div class="login-buttons">
+                <button type="submit" class="btn-main" disabled="@isSubmitting">
+                    @(isSubmitting ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول")
+                </button>
+            </div>
+        </EditForm>
+
+        <p class="form-foot">ليس لديك حساب؟ <a href="/customer/register">إنشاء حساب</a></p>
+    </div>
+</div>
+
+@code
+{
+    private LoginRequest loginRequest = new();
+    private RegistrationMethod loginMethod = RegistrationMethod.Email;
+    private bool isSubmitting;
+    private bool showPassword;
+    private string? errorMessage;
+
+    private async Task LoginAsync()
+    {
+        if (isSubmitting)
+            return;
+
+        errorMessage = null;
+
+        if (loginMethod == RegistrationMethod.Email
+        && !new EmailAddressAttribute().IsValid(loginRequest.Identifier))
+        {
+            errorMessage = "صيغة البريد الإلكتروني غير صحيحة.";
+            return;
+        }
+
+        if (loginMethod == RegistrationMethod.Phone
+        && !Regex.IsMatch(loginRequest.Identifier, @"^(010|011|015)[0-9]{8}$"))
+        {
+            errorMessage = "رقم الهاتف يجب أن يتكون من 11 رقمًا ويكون صحيحا.";
+            return;
+        }
+
+        isSubmitting = true;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("/login?useCookies=false", loginRequest);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var tokens = await response.Content.ReadFromJsonAsync<IdentityTokenResponse>();
+
+                if (tokens is null || string.IsNullOrWhiteSpace(tokens.AccessToken))
+                {
+                    errorMessage = "تعذر استلام بيانات المصادقة من الخادم.";
+                    return;
+                }
+
+                // Configure HttpClient to use the access token for subsequent API requests.
+                Http.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(tokens.TokenType, tokens.AccessToken);
+
+                AuthState.MarkUserAsAuthenticated(loginRequest.Identifier);
+
+                Notifications.ShowSuccess("تم تسجيل الدخول.");
+
+                Navigation.NavigateTo("/");
+
+            }
+
+            else if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                errorMessage = "البيانات غير صحيحة.";
+            }
+            else
+            {
+                errorMessage = "خطأ أثناء تسجيل الدخول، أعد المحاولة مرة أخرى.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex.ToString());
+
+            errorMessage = $"{ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

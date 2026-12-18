@@ -1,0 +1,167 @@
+﻿@page "/cars/{carid}"
+@using Automobily.Contracts
+@inject HttpClient Http
+
+<PageTitle>@(Car is not null ? $"{Car.CarBrandAr} {Car.CarModelAr} {Car.CarYear} Automobily" : "الصفحة غير موجودة")</PageTitle>
+
+<div class="car-details" dir="rtl">
+    <div class="details-container">
+        <a class="back-link" href="/">العودة للصفحة الرئيسة</a>
+
+        @if (isLoading)
+        {
+            <div class="details-card">
+                <div class="skeleton skeleton-media"></div>
+                <div class="details-body">
+                    <div class="skeleton skeleton-line w-60"></div>
+                    <div class="skeleton skeleton-line w-40"></div>
+                    <div class="skeleton skeleton-block"></div>
+                </div>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="state-box">
+                <p>@errorMessage</p>
+            </div>
+        }
+        else if (Car is null)
+        {
+            <div class="state-box">
+                <p>السيارة غير موجودة</p>
+            </div>
+        }
+        else
+        {
+            <div class="details-card">
+                <div class="gallery">
+                    @if (ImagesUrl.Count > 0)
+                    {
+                        <div class="gallery-main">
+                            <img src="@ImageSrc(ImagesUrl[selectedIndex])"
+                                 alt="@($"{Car.CarBrandAr} {Car.CarModelAr}")" />
+                            <span class="gallery-count">@(selectedIndex + 1) / @ImagesUrl.Count</span>
+                        </div>
+
+                        @if (ImagesUrl.Count > 1)
+                        {
+                            <div class="gallery-thumbs">
+                                @for (int i = 0; i < ImagesUrl.Count; i++)
+                                {
+                                    int index = i;
+                                    <button type="button"
+                                            class="thumb @(index == selectedIndex ? "active" : "")"
+                                            @onclick="() => selectedIndex = index">
+                                        <img src="@ImageSrc(ImagesUrl[index])" alt="" />
+                                    </button>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="no-image">لا توجد صورة متاحة</div>
+                    }
+                </div>
+
+                <div class="details-body">
+                    <div class="details-header">
+                        <div class="badges">
+                            <span class="car-badge">@Car.CarYear</span>
+                            <span class="car-badge @(Car.IsNegotiable ? "badge-ok" : "badge-no")">
+                                @(Car.IsNegotiable ? "قابل للتفاوض" : "السعر نهائي")
+                            </span>
+                        </div>
+                        <h1 class="details-title">@Car.CarBrandAr @Car.CarModelAr</h1>
+                        <div class="details-price">@Car.CarPrice.ToString("N0") جنيه</div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Car.CarDescription))
+                    {
+                        <div class="car-desc">@Car.CarDescription</div>
+                    }
+
+                    <div class="specs-grid">
+                        <div class="spec-item">
+                            <span class="spec-label">الماركة: </span>
+                            <span class="spec-value">@Car.CarBrandAr</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">الموديل: </span>
+                            <span class="spec-value">@Car.CarModelAr</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">نوع الفتيس: </span>
+                            <span class="spec-value">@Car.TransmissionType</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">الكيلومترات: </span>
+                            <span class="spec-value">@Car.CarKilos.ToString("N0") كم</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">البائع: </span>
+                            <span class="spec-value">@Car.SellerName</span>
+                        </div>
+                    </div>
+                    <div class="cta-row">
+                        <button type="button" class="cta cta-primary">تواصل مع البائع</button>
+                        <button type="button" class="cta cta-ghost">احفظ الإعلان</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code
+{
+    [Parameter]
+    public string CarId { get; set; } = string.Empty;
+
+    public CarDto? Car { get; set; }
+    private bool isLoading;
+    private string? errorMessage;
+
+    private int selectedIndex;
+    private string ImageSrc(string file) => $"{Http.BaseAddress}car-images/{file}";
+    public List<string> ImagesUrl { get; set; } = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        Car = null;
+        selectedIndex = 0;
+        ImagesUrl.Clear();
+
+        if (string.IsNullOrWhiteSpace(CarId))
+        {
+            errorMessage = "معرف السيارة غير صالح";
+            isLoading = false;
+            return;
+        }
+
+        try
+        {
+            var encodedId = Uri.EscapeDataString(CarId);
+            Car = await Http.GetFromJsonAsync<CarDto>($"/cars/{encodedId}");
+
+            if (Car is not null)
+            {
+                ImagesUrl = await Http.GetFromJsonAsync<List<string>>($"/images/{encodedId}") ?? new();
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            Car = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"تعذر تحميل بيانات السيارة: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
