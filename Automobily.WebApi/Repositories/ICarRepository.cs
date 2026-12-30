@@ -8,4 +8,6 @@ public interface ICarRepository
     Task<CarDto[]> GetCarsAsync();
     Task<List<CarDto>> GetCarsAsync(int brandId, int? modelId, string? year);
     Task<CarDto?> GetCarAsync(string carId);
+    Task<List<CarDto>> GetCarsBySellerIdAsync(string sellerId);
+    Task<string> AddCarAsync(CarCreateRequest request, string sellerId);
 }

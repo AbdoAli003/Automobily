@@ -1,30 +1,206 @@
 ﻿@page "/customer/{id}"
-@using Automobily.Entities @* To use Customer *@
-@using Automobily.Contracts @* To use Car *@
+
+@using System.Net
+@using Automobily.Entities
+@using System.Text.RegularExpressions
+@using System.Security.Claims
+
 @inject HttpClient Http
 
+<PageTitle>Automobily - @(customer?.CustomerName ?? "الملف الشخصي")</PageTitle>
 
-@if (customer is null)
-{
-    <p><em>جار التحميل...</em></p>
-}
-else
-{
-    <div>
-        <h3>المعرف:  @customer.CustomerId</h3>
-        <h3>الاسم : @customer.CustomerName</h3>
-        <h3>رقم الهاتف : @customer.Phone</h3>
-        <h3 />
-    </div>
-}
-
+<div class="profile-page">
+    @if (isLoading)
+    {
+        <section class="profile-hero" aria-busy="true">
+            <div class="hero-content">
+                <div class="avatar skeleton on-dark"></div>
+                <div class="skeleton on-dark skeleton-name"></div>
+                <div class="skeleton on-dark skeleton-chip"></div>
+            </div>
+        </section>
+        <section class="profile-card">
+            <div class="skeleton skeleton-card"></div>
+            <div class="skeleton skeleton-row"></div>
+        </section>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="profile-state">
+            <div class="state-card" role="alert">
+                <div class="state-icon">
+                    ⚠️
+                </div>
+                <h1>@errorMessage</h1>
+                <button type="button" class="btn btn-call" @onclick="LoadAsync">أعد المحاولة</button>
+            </div>
+        </div>
+    }
+    else if (customer is null)
+    {
+        <div class="profile-state">
+            <div class="state-card" role="alert">
+                <div class="state-icon">
+                    🔍
+                </div>
+                <h1>هذا الحساب غير موجود.</h1>
+                <a class="btn btn-ghost" href="/">العودة للصفحة الرئيسية</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <section class="profile-hero">
+            <div class="hero-content">
+                <div class="avatar" aria-hidden="true">@initial</div>
+                <h1 class="profile-name">@customer.CustomerName</h1>
+                <span class="role-chip @(isOwner ? "owner" : "")">@(isOwner ? "هذا حسابك" : "بائع")</span>
+            </div>
+        </section>
+        <section class="profile-card" aria-labelledby="contact-title">
+            <h2 class="card-title" id="contact-title">بيانات التواصل</h2>
+            <u1 class="info-list">
+                <li class="info-row">
+                    <span class="info-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                        </svg>
+                    </span>
+                    <div class="info-text">
+                        <span class="info-label">رقم الهاتف</span>
+                        @if (HasPhone)
+                        {
+                            <span class="info-value" dir="ltr">@formattedPhone</span>
+                        }
+                        else
+                        {
+                            <span class="info-value muted">لا يوجد</span>
+                        }
+                    </div>
+                </li>
+                <li class="info-row">
+                    <span class="info-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                        </svg>
+                    </span>
+                    <div class="info-text">
+                        <span class="info-label">المحافظة</span>
+                        @if (!string.IsNullOrWhiteSpace(customer.CustomerCity))
+                        {
+                            <span class="info-value">@customer.CustomerCity</span>
+                        }
+                        else
+                        {
+                            <span class="info-value muted">غير محدد</span>
+                        }
+                    </div>
+                </li>
+            </u1>
+            @if (HasPhone)
+            {
+                <div class="action-row">
+                    <a class="btn btn-call" href="@($"tel:{customer.Phone}")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                        </svg>
+                        اتصال
+                    </a>
+                    <a class="btn btn-wa" href="@whatsappUrl" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z" />
+                        </svg>
+                        واتساب
+                    </a>
+                </div>
+            }
+            @if (isOwner)
+            {
+                <a class="btn btn-ghost btn-block" href="/my-cars">سياراتي المعروضة للبيع</a>
+            }
+            else
+            {
+                <a class="btn btn-ghost btn-block" href="/my-cars">السيارات المعروضة للبيع</a>
+            }
+        </section>
+    }
+</div>
 @code
 {
+    private static readonly Regex phonePattern = new(@"^(010|011|012|015)[0-9]{8}$");
+
     [Parameter]
-    public string? Id { get; set; }
-    public Customer? customer { get; set; }
-    protected override async Task OnInitializedAsync()
+    public string? id { get; set; }
+
+    // Tells us who is logged in.
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthTask { get; set; }
+
+    private Customer? customer;
+    private bool isLoading = true;
+    private bool isOwner;
+    private string? errorMessage;
+    private string? loadedId;
+
+    private bool HasPhone => customer?.Phone is { } p && phonePattern.IsMatch(p);
+
+    // 01012345678 -> 010 1234 5678
+    private string formattedPhone => HasPhone ? $"{customer!.Phone![..3]} {customer!.Phone![3..7]} {customer!.Phone![7..]}" : "";
+
+    // WhatsApp wants the country code: 01012345678 -> 201012345678
+    private string whatsappUrl => HasPhone ? $"https://wa.me/20{customer!.Phone![1..]}" : "#";
+
+    private string initial => string.IsNullOrWhiteSpace(customer?.CustomerName) ? "؟" : customer!.CustomerName.Trim()[0].ToString();
+
+    // Runs on first load AND when the id in the address changes (/customer/1 -> /customer/2).
+    protected override async Task OnParametersSetAsync()
     {
-        customer = await Http.GetFromJsonAsync<Customer>($"/customer/{Id}");
+        if (id == loadedId)
+            return;
+        loadedId = id;
+        await LoadAsync();
     }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        customer = null;
+
+        try
+        {
+            var response = await Http.GetAsync($"customer/{Uri.EscapeDataString(id ?? "")}");
+
+            // The server answers 204 (empty) or 404 when there is no such customer.
+            if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound)
+                return;
+
+            response.EnsureSuccessStatusCode();
+            customer = await response.Content.ReadFromJsonAsync<Customer>();
+
+            var state = AuthTask is null ? null : await AuthTask;
+            isOwner = customer is not null && state?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value == customer.CustomerId;
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.Error.WriteLine(ex);
+            errorMessage = "تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.";
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            errorMessage = "حدث خطأ غير متوقع. حاول مرة أخرى.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
 }

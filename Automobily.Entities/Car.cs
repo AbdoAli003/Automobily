@@ -11,7 +11,7 @@ public class Car
     public Customer Seller { get; set; } = null!;
     public int CarBrandId { get; set; }
     public CarBrand CarBrand { get; set; } = null!;
-    public int CarModelId { get; set; }
+    public int? CarModelId { get; set; }
     public CarModel CarModel { get; set; } = null!;
     public string? CarDescription { get; set; }
     public string Color { get; set; } = null!;

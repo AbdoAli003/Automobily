@@ -1,4 +1,5 @@
 ﻿using Automobily.Data;
+using Automobily.Entities;
 using Automobily.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
@@ -102,5 +103,56 @@ public class CarRepository : ICarRepository
                         .Select(img => img.FileName)
                         .FirstOrDefault()
             }).FirstOrDefaultAsync();
+    }
+
+    public async Task<string> AddCarAsync(CarCreateRequest request, string sellerId)
+    {
+        Car car = new Car
+        {
+            CarId = Guid.NewGuid().ToString(),
+            CarBrandId = request.CarBrandId,
+            CarModelId = request.CarModelId,
+            CarDescription = request.CarDescription,
+            SellerId = sellerId,
+            CarYear = request.CarYear,
+            Color = request.Color,
+            IsNegotiable = request.IsNegotiable,
+            CarPrice = request.CarPrice,
+            CarKilos = request.Kilos,
+            TransmissionType = request.TransmissionType
+        };
+
+        _db.Cars.Add(car);
+        await _db.SaveChangesAsync();
+
+        return car.CarId;
+    }
+
+    public async Task<List<CarDto>> GetCarsBySellerIdAsync(string sellerId)
+    {
+        return await _db.Cars
+            .AsNoTracking()
+            .Where(c => c.SellerId == sellerId)
+            .Select(c => new CarDto
+            {
+                CarId = c.CarId,
+                CarPrice = c.CarPrice,
+                CarBrandAr = c.CarBrand.ArabicName,
+                CarBrandEn = c.CarBrand.EnglishName,
+                CarColor = c.Color,
+                CarDescription = c.CarDescription,
+                CarModelAr = c.CarModel.ArabicModel,
+                CarModelEn = c.CarModel.EnglishModel,
+                CarKilos = c.CarKilos,
+                CarYear = c.CarYear ?? "",
+                IsNegotiable = c.IsNegotiable,
+                SellerId = c.Seller.CustomerId,
+                TransmissionType = c.TransmissionType,
+                SellerName = c.Seller.CustomerName,
+                MainImageUrl = c.CarImages
+                .Where(i => i.IsMain)
+                .Select(i => i.FileName)
+                .FirstOrDefault()
+            }).ToListAsync();
     }
 }

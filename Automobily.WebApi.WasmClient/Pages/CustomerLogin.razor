@@ -134,11 +134,11 @@
                     return;
                 }
 
-                // Configure HttpClient to use the access token for subsequent API requests.
-                Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(tokens.TokenType, tokens.AccessToken);
-
-                AuthState.MarkUserAsAuthenticated(loginRequest.Identifier);
+                if (!await AuthState.SignInAsync(tokens))
+                {
+                    errorMessage = "تعذر تحميل بيانات الحساب.";
+                    return;
+                }
 
                 Notifications.ShowSuccess("تم تسجيل الدخول.");
 

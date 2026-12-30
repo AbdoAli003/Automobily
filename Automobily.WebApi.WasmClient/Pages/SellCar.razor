@@ -1,3 +1,293 @@
-﻿@page "/sell-car"
+﻿ @page "/sell-car"
 
-<h3>SELLLLLLLLLLn</h3>
+@using Automobily.Contracts
+@using Automobily.Contracts.CarOptions
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Authorization
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject NotificationService Notifications
+
+@attribute [Authorize]
+
+<PageTitle>بيع عربيتك | Automobily</PageTitle>
+<div class="sell-page" dir="rtl">
+    <div class="sell-card">
+        <div class="form-head">
+            <div class="form-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                    <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+            </div>
+            <h3>بيع عربيتك</h3>
+            <p>املى البيانات واكتب مواصفات العربية بوضوح.</p>
+        </div>
+        <EditForm Model="@request" OnValidSubmit="SubmitAsync">
+            <DataAnnotationsValidator />
+
+            <section class="block">
+                <h4 class="block-title"><span class="step">1</span>بيانات العربية</h4>
+                <div class="grid">
+                    <div class="field">
+                        <label for="brand">البراند</label>
+                        <InputSelect id="brand" class="form-control" @bind-Value="request.CarBrandId" @bind-Value:after="LoadModelsAsync">
+                            <option value="">اختر البراند</option>
+                            @foreach (var brand in brands)
+                            {
+                                <option value="@brand.CarBrandId">@brand.ArabicName</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => request.CarBrandId)" />
+                    </div>
+                    <div class="field">
+                        <label for="model">الموديل</label>
+                        <InputSelect id="model" class="form-control" @bind-Value="request.CarModelId">
+                            <option value="">اختر الموديل</option>
+                            @foreach (var model in models)
+                            {
+                                <option value="@model.CarModelId">@model.ArabicModel</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => request.CarModelId)" />
+                    </div>
+                    <div class="field">
+                        <label for="year">سنة الصنع</label>
+                        <InputSelect id="year" class="form-control" @bind-Value="request.CarYear">
+                            <option value="">حدد سنة التصنيع</option>
+                            @foreach (var year in years)
+                            {
+                                <option value="@year">@year</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => request.CarYear)" />
+                    </div>
+                    <div class="field">
+                        <label for="trans">ناقل الحركة</label>
+                        <InputSelect id="trans" class="form-control" @bind-Value="request.TransmissionType">
+                            <option value="">نوع ناقل الحركة</option>
+                            <option value="اوتوماتيك">اوتوماتيك</option>
+                            <option value="مانيوال">مانيوال</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => request.TransmissionType)" />
+                    </div>
+                    <div class="field">
+                        <label for="color">اللون</label>
+                        <InputText id="color" class="form-control" @bind-Value="request.Color" placeholder="مثال: أبيض" />
+                        <ValidationMessage For="@(() => request.Color)" />
+                    </div>
+                    <div class="field">
+                        <label for="kilos">عدد الكيلومترات</label>
+                        <div class="input-wrap">
+                            <InputNumber id="kilos" class="form-control ltr-input has-suffix" @bind-Value="request.Kilos" placeholder="0" />
+                            <span class="suffix">كم</span>
+                        </div>
+                        <ValidationMessage For="@(() => request.Kilos)" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="block">
+                <h4 class="block-title"><span class="step">2</span>السعر</h4>
+                <div class="grid">
+                    <div class="field">
+                        <label for="price">السعر المطلوب</label>
+                        <div class="input-wrap">
+                            <InputNumber id="price" class="form-control ltr-input has-suffix" @bind-Value="request.CarPrice" placeholder="0" />
+                            <span class="suffix">جنيه</span>
+                        </div>
+                        <ValidationMessage For="@(() => request.CarPrice)" />
+                    </div>
+                    <div class="field switch-field">
+                        <label class="switch">
+                            <InputCheckbox @bind-Value="request.IsNegotiable" />
+                            <span class="track"></span>
+                            <span class="switch-text">السعر قابل للتفاوض</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+            <section class="block">
+                <h4 class="block-title"><span class="step">3</span>الوصف</h4>
+                <div class="field">
+                    <InputTextArea id="description" class="form-control" rows="5" @bind-Value="request.CarDescription"
+                                   placeholder="حالة العربية، الصيانة، أي عيوب أو تعديلات..." />
+                    <ValidationMessage For="@(() => request.CarDescription)" />
+                </div>
+            </section>
+            <section class="block">
+                <h4 class="block-title"><span class="step">4</span> الصور</h4>
+
+                <label class="dropzone" for="images">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    <strong>اضغط لاختيار الصور</strong>
+                    <small>حتى @maxImages صور، الصورة الأولى ستكون الرئيسية، وكل صورة أقل من 5 ميجا</small>
+                </label>
+                <InputFile id="images" class="file-input" OnChange="OnFilesSelected" multiple accept="image/*" />
+
+                @if (files.Count > 0)
+                {
+                    <ul class="file-list">
+                        @for (int i = 0; i < files.Count; i++)
+                        {
+                            int index = i;
+                            <li class="file-item">
+                                <span class="file-name">@files[index].Name</span>
+                                @if (index == 0)
+                                {
+                                    <span class="main-badge">الرئيسية</span>
+                                }
+                                <button type="button" class="remove-btn" aria-label="حذف الصورة"
+                                        @onclick="() => files.RemoveAt(index)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                                         stroke-linecap="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="alert-box" role="alert">@errorMessage</div>
+            }
+
+            <button type="submit" class="btn-main" disabled="@isSubmitting">
+                @(isSubmitting ? "جاري نشر الإعلان..." : "انشر الإعلان")
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+@code
+{
+    private const int maxImages = 8;
+    private const long maxFileSize = 5 * 1024 * 1024;
+
+    private CarCreateRequest request = new();
+
+    private List<BrandOption> brands = new();
+    private List<ModelOption> models = new();
+    private List<string> years = CarYears.All();
+    private List<IBrowserFile> files = new();
+
+    private bool isSubmitting;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            brands = await Http.GetFromJsonAsync<List<BrandOption>>("brands") ?? new();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Couldn't load brands: {ex.Message}";
+        }
+    }
+
+    private async Task LoadModelsAsync()
+    {
+        request.CarModelId = null;
+        request.CarYear = null;
+        models = new();
+
+        if (request.CarBrandId is int brandId)
+        {
+            try
+            {
+                models = await Http.GetFromJsonAsync<List<ModelOption>>($"brands/{brandId}/models") ?? new();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Couldn't load models: {ex.Message}";
+            }
+        }
+    }
+
+    private void OnFilesSelected(InputFileChangeEventArgs e)
+    {
+        errorMessage = null;
+
+        foreach (var file in e.GetMultipleFiles(int.MaxValue))
+        {
+            if (files.Count >= maxImages)
+            {
+                errorMessage = $"Maximum number of images is {maxImages}.";
+                break;
+            }
+            if (file.Size > maxFileSize)
+            {
+                errorMessage = $"Maximum size is {maxFileSize} MB.";
+                continue;
+            }
+            files.Add(file);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (files.Count == 0)
+        {
+            errorMessage = "قم بإضافة صورة واحدة على الأقل.";
+            return;
+        }
+
+        isSubmitting = true;
+        errorMessage = null;
+
+        try
+        {
+            var carResponse = await Http.PostAsJsonAsync("/cars", request);
+
+            if (!carResponse.IsSuccessStatusCode)
+            {
+                errorMessage = "تعذر إنشاء الإعلان.";
+                return;
+            }
+
+            // Read ID
+            var created = await carResponse.Content.ReadFromJsonAsync<CarCreatedResponse>();
+
+            // Send images by ID
+            using var content = new MultipartFormDataContent();
+            foreach (var file in files)
+            {
+                var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+                content.Add(fileContent, "files", file.Name);
+            }
+
+            var imageResponse = await Http.PostAsync($"/images/{created!.carId}", content);
+
+            if (!imageResponse.IsSuccessStatusCode)
+            {
+                errorMessage = "فشل رفع الصور.";
+                return;
+            }
+
+            Notifications.ShowSuccess("تم عرض السيارة للبيع.");
+
+            Navigation.NavigateTo($"/cars/{created.carId}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            errorMessage = "حدث خطأ، حاول مرة أخرى.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

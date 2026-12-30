@@ -1,0 +1,138 @@
+﻿@page "/my-cars"
+
+@using Automobily.Contracts
+@using Microsoft.AspNetCore.Authorization
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+@attribute [Authorize]
+
+<PageTitle>Automobily - عربياتي</PageTitle>
+
+<div class="home-container">
+    <section class="hero">
+        <div class="hero-content">
+            <span class="hero-tag">عربياتك المعروضة للبيع</span>
+        </div>
+    </section>
+    <section class="home-cars">
+        @if (isLoading)
+        {
+            // If results have not loaded yet.
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="car-card skeleton-card">
+                    <div class="skeleton skeleton-img"></div>
+                    <div class="car-info">
+                        <div class="skeleton skeleton-line"></div>
+                        <div class="skeleton skeleton-line short"></div>
+                    </div>
+                </div>
+            }
+        }
+        else if (errorMessage is not null)
+        {
+            <div class="empty-state" role="alert">
+                <div class="empty-icon">⚠️</div>
+                <h3>@errorMessage</h3>
+                <button type="button" class="retry-btn" @onclick="LoadCarsAsync">إعادة المحاولة</button>
+            </div>
+        }
+        else if (Results.Count > 0)
+        {
+            <div class="results-head">لديك <strong>@Results.Count</strong> سيارة</div>
+
+            @foreach (CarDto car in Results)
+            {
+                <div class="card-wrapper">
+                    <a class="car-card" href="/cars/@car.CarId">
+                        <div class="car-media">
+                            @if (!string.IsNullOrEmpty(car.MainImageUrl))
+                            {
+                                <img src="@($"{Http.BaseAddress}car-images/{car.MainImageUrl}")"
+                                     alt="@($"{car.CarBrandAr} {car.CarModelAr}")" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="car-no-image">لا توجد صورة</div>
+                            }
+                            <span class="car-price-tag">@car.CarPrice.ToString("N0") جنيه</span>
+                            @if (car.IsNegotiable)
+                            {
+                                <span class="car-flag neg-yes">قابل للتفاوض</span>
+                            }
+                            else
+                            {
+                                <span class="car-flag neg-no">السعر نهائي</span>
+                            }
+                        </div>
+                        <div class="car-info">
+                            <h3 class="car-title">@car.CarBrandAr @car.CarModelAr</h3>
+                            <div class="car-chips">
+                                <span>@car.CarYear</span>
+                                <span>@car.CarKilos.ToString("N0") كم</span>
+                                <span>@car.TransmissionType</span>
+                            </div>
+                            <p class="car-desc">@car.CarDescription</p>
+                        </div>
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🔍</div>
+                <h3>لا توجد لديك سيارات.</h3>
+            </div>
+        }
+    </section>
+</div>
+
+@code
+{
+    private List<CarDto> Results = new();
+
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCarsAsync();
+    }
+
+    private async Task LoadCarsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            // The server knows who is logged in from the token, so we don't send an id.
+            Results = await Http.GetFromJsonAsync<List<CarDto>>("cars/mine") ?? new();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            // Login expired: send the user to the login page.
+            Navigation.NavigateTo("/login");
+        }
+        catch (HttpRequestException ex)
+        {
+            // Server is off, no internet, or the server returned an error (500, ...).
+            Console.Error.WriteLine(ex);
+            errorMessage = "تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.";
+        }
+        catch (Exception ex)
+        {
+            // Anything unexpected (for example, the reply was not valid JSON).
+            Console.Error.WriteLine(ex);
+            errorMessage = "حدث خطأ غير متوقع. حاول مرة أخرى.";
+        }
+        finally
+        {
+            // Runs on success AND on every error, so the loading skeleton always stops.
+            isLoading = false;
+        }
+    }
+}

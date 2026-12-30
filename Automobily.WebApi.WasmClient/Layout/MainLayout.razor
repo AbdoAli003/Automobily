@@ -1,8 +1,40 @@
 ﻿@using Automobily.WebApi.WasmClient.Shared
+@using System.Security.Claims
 @inherits LayoutComponentBase
-
+@inject AutomobilyAuthenticationStateProvider AuthState
+@inject NavigationManager Navigation
+@inject NotificationService Notifications
 
 <Notification />
+
+<AuthorizeView>
+    <Authorized>
+        <div class="logout-bar">
+            <button type="button" class="logout-btn" @onclick="LogoutAsync">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                تسجيل الخروج
+            </button>
+        </div>
+
+        <ProfileMenu UserId="@context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value" />
+    </Authorized>
+</AuthorizeView>
+
 <div class="main-content">
     @Body
 </div>
+
+@code
+{
+    private async Task LogoutAsync()
+    {
+        await AuthState.SignOutAsync();
+        Notifications.ShowSuccess("تم تسجيل الخروج.");
+        Navigation.NavigateTo("/");
+    }
+}

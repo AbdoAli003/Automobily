@@ -1,0 +1,71 @@
+﻿<div class="profile-wrap"
+     @onpointerenter="OnPointerEnter" @onpointerleave="OnPointerLeave" @onkeydown="OnKeyDown">
+    <button type="button" class="profile-btn"
+            aria-label="قائمة الحساب"
+            aria-haspopup="true"
+            aria-controls="profile-menu"
+            aria-expanded="@(open ? "true" : "false")"
+            @onclick="OpenMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+        </svg>
+    </button>
+    <div class="profile-menu @(open ? "open" : "")" id="profile-menu">
+        <nav class="profile-panel" aria-label="قائمة الحساب">
+            <a class="profile-item" href="@($"/customer/{UserId}")" @onclick="CloseMenu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+                </svg>
+                ملفك الشخصي
+            </a>
+            <a class="profile-item" href="@("/my-cars")" @onclick="CloseMenu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 17H3v-5l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 7l2 5v5h-2" />
+                    <path d="M3 12h18" />
+                    <circle cx="7.5" cy="17" r="2" />
+                    <circle cx="16.5" cy="17" r="2" />
+                    <path d="M9.5 17h5" />
+                </svg>
+                سياراتي
+            </a>
+        </nav>
+    </div>
+</div>
+
+@* Invisible layer so a tap anywhere else closes the menu on phones *@
+@if (open)
+{
+    <div class="profile-backdrop" @onclick="CloseMenu"></div>
+}
+
+@code
+{
+    [Parameter]
+    public string? UserId { get; set; }
+
+    private bool open;
+
+    private void OpenMenu() => open = true;
+    private void CloseMenu() => open = false;
+
+    private void OnPointerEnter(PointerEventArgs e)
+    {
+        if (e.PointerType == "mouse")
+            open = true;
+    }
+    private void OnPointerLeave(PointerEventArgs e)
+    {
+        if (e.PointerType == "mouse")
+            open = false;
+    }
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            open = false;
+    }
+}

@@ -17,7 +17,7 @@ public class YearRepository : IYearRepository
     {
         return await _db.Cars
             .AsNoTracking()
-            .OrderBy(c => c.CarModelId == modelId && !string.IsNullOrEmpty(c.CarYear))
+            .Where(c => c.CarModelId == modelId && !string.IsNullOrEmpty(c.CarYear))
             .Select(c => c.CarYear!)
             .Distinct()
             .OrderByDescending(y => y)

@@ -25,4 +25,8 @@
     <ProjectReference Include="..\Automobily.WebApi.WasmClient\Automobily.WebApi.WasmClient.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\car-images\" />
+  </ItemGroup>
+
 </Project>

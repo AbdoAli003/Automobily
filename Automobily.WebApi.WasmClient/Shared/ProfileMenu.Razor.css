@@ -1,0 +1,134 @@
+﻿
+
+.profile-wrap {
+    position: fixed;
+    top: .6rem;
+    right: .6rem;
+    z-index: 1000;
+    font-family: 'Droid Arabic Kufi', system-ui, sans-serif;
+}
+
+/* ---- The round profile button ---- */
+.profile-btn {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #d6d5d5;
+    color: #0f172a;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, .18);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .2s, color .2s, transform .15s;
+}
+
+    .profile-btn svg {
+        width: 1.15rem;
+        height: 1.15rem;
+    }
+
+    .profile-btn:hover,
+    .profile-btn[aria-expanded="true"] {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    .profile-btn:active {
+        transform: scale(.94);
+    }
+
+    .profile-btn:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+    }
+
+/* ---- The dropdown ----
+   padding-top (not margin) makes an invisible bridge between the button and the
+   list, so the mouse can travel down to it without the menu closing. */
+.profile-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    padding-top: .5rem;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px) scale(.97);
+    transform-origin: top right;
+    transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
+}
+
+    .profile-menu.open {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition-delay: 0s;
+    }
+
+.profile-panel {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 12.5rem;
+    padding: .35rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px -8px rgba(2, 6, 23, .28), 0 2px 6px rgba(2, 6, 23, .08);
+}
+
+.profile-item {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .6rem .75rem;
+    border-radius: 10px;
+    color: #0f172a;
+    font-size: .88rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+}
+
+    .profile-item svg {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex: none;
+        color: #64748b;
+        transition: color .15s;
+    }
+
+    .profile-item:hover,
+    .profile-item:focus-visible {
+        background: #eff6ff;
+        color: #1d4ed8;
+        text-decoration: none;
+    }
+
+        .profile-item:hover svg,
+        .profile-item:focus-visible svg {
+            color: #2563eb;
+        }
+
+    .profile-item:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
+    }
+
+/* ---- Invisible layer behind the menu: tap outside to close (phones) ---- */
+.profile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-menu,
+    .profile-btn,
+    .profile-item {
+        transition: none;
+    }
+}
