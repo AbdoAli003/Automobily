@@ -370,3 +370,96 @@
     .retry-btn:active {
         transform: scale(.96);
     }
+
+.card-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+.listing-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+.listing-status {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--muted);
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.status-badge {
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 900;
+}
+
+.status-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-expired {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-sold {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.sold-at {
+    color: var(--muted);
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.renewal-prompt {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .75rem;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.btn {
+    border: none;
+    border-radius: 999px;
+    padding: .45rem 1rem;
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+    .btn:disabled {
+        cursor: not-allowed;
+        opacity: .55;
+    }
+
+.btn-renew {
+    background: var(--primary);
+    color: #fff;
+}
+
+.btn-sold {
+    background: #dc2626;
+    color: #fff;
+}

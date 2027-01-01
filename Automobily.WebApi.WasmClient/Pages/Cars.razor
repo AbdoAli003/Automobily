@@ -1,5 +1,8 @@
 ﻿@page "/cars/{carid}"
 @using Automobily.Contracts
+@using System.Security.Claims
+
+@inject AuthenticationStateProvider AuthProvider
 @inject HttpClient Http
 
 <PageTitle>@(Car is not null ? $"{Car.CarBrandAr} {Car.CarModelAr} {Car.CarYear} Automobily" : "الصفحة غير موجودة")</PageTitle>
@@ -106,11 +109,10 @@
                         </div>
                     </div>
                     <div class="cta-row">
-                        <AuthorizeView>
-                            <NotAuthorized>
-                        <button type="button" class="cta cta-primary">تواصل مع البائع</button>
-                            </NotAuthorized>
-                        </AuthorizeView>
+                        @if (!isOwner)
+                        {
+                            <button type="button" class="cta cta-primary">تواصل مع البائع</button>
+                        }
                         <button type="button" class="cta cta-ghost">احفظ الإعلان</button>
                     </div>
                 </div>
@@ -126,6 +128,7 @@
 
     public CarDto? Car { get; set; }
     private bool isLoading;
+    private bool isOwner;
     private string? errorMessage;
 
     private int selectedIndex;
@@ -136,6 +139,7 @@
     {
         isLoading = true;
         errorMessage = null;
+        isOwner = false;
         Car = null;
         selectedIndex = 0;
         ImagesUrl.Clear();
@@ -155,6 +159,10 @@
             if (Car is not null)
             {
                 ImagesUrl = await Http.GetFromJsonAsync<List<string>>($"/images/{encodedId}") ?? new();
+
+                var auth = await AuthProvider.GetAuthenticationStateAsync();
+                var userId = auth.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                isOwner = userId is not null && userId == Car.SellerId;
             }
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)

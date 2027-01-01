@@ -17,4 +17,11 @@ public class CarDto
     public string? MainImageUrl { get; set; }
     public string SellerId { get; set; } = null!;
     public string SellerName { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public bool IsSold { get; set; }
+    public DateTime? SoldAt { get; set; }
+    public int DaysLeft { get; set; }
+    public bool IsExpired { get; set; }
+    public bool NeedsRenewalPrompt { get; set; }
 }

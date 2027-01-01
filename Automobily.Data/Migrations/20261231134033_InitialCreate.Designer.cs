@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Automobily.Data.Migrations;
 
 [DbContext(typeof(AutomobilyDbContext))]
-[Migration("20261216201256_InitialIdentitySchema")]
-partial class _20261216201256_InitialIdentitySchema
+[Migration("20261231134033_InitialCreate")]
+partial class _20261231134033_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -101,7 +101,7 @@ partial class _20261216201256_InitialIdentitySchema
                 b.Property<int>("CarKilos")
                     .HasColumnType("INTEGER");
 
-                b.Property<int>("CarModelId")
+                b.Property<int?>("CarModelId")
                     .HasColumnType("INTEGER");
 
                 b.Property<int>("CarPrice")
@@ -114,11 +114,23 @@ partial class _20261216201256_InitialIdentitySchema
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsNegotiable")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsSold")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("SellerId")
                     .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("SoldAt")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("TransmissionType")
@@ -194,6 +206,12 @@ partial class _20261216201256_InitialIdentitySchema
                 b.Property<string>("EnglishModel")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("YearFrom")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("YearTo")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("CarModelId");
 
@@ -361,9 +379,7 @@ partial class _20261216201256_InitialIdentitySchema
 
                 b.HasOne("Automobily.Entities.CarModel", "CarModel")
                     .WithMany("Cars")
-                    .HasForeignKey("CarModelId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("CarModelId");
 
                 b.HasOne("Automobily.Entities.Customer", "Seller")
                     .WithMany("CustomerCars")
@@ -398,6 +414,15 @@ partial class _20261216201256_InitialIdentitySchema
                     .IsRequired();
 
                 b.Navigation("CarBrand");
+            });
+
+        modelBuilder.Entity("Automobily.Entities.Customer", b =>
+            {
+                b.HasOne("Automobily.Data.Identity.ApplicationUser", null)
+                    .WithOne()
+                    .HasForeignKey("Automobily.Entities.Customer", "CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

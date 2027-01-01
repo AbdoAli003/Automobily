@@ -15,7 +15,7 @@ partial class AutomobilyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216210129_AddCustomerIdentityForeignKey";
+    public override string LastMigrationId => "20261231134033_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -103,7 +103,7 @@ partial class AutomobilyDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("CarKilos")
                     .HasColumnType("INTEGER");
 
-                b.Property<int>("CarModelId")
+                b.Property<int?>("CarModelId")
                     .HasColumnType("INTEGER");
 
                 b.Property<int>("CarPrice")
@@ -116,11 +116,23 @@ partial class AutomobilyDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsNegotiable")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsSold")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("SellerId")
                     .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("SoldAt")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("TransmissionType")
@@ -196,6 +208,12 @@ partial class AutomobilyDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("EnglishModel")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("YearFrom")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("YearTo")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("CarModelId");
 
@@ -363,9 +381,7 @@ partial class AutomobilyDbContextModelSnapshot : ModelSnapshot
 
                 b.HasOne("Automobily.Entities.CarModel", "CarModel")
                     .WithMany("Cars")
-                    .HasForeignKey("CarModelId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("CarModelId");
 
                 b.HasOne("Automobily.Entities.Customer", "Seller")
                     .WithMany("CustomerCars")

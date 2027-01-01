@@ -10,4 +10,6 @@ public interface ICarRepository
     Task<CarDto?> GetCarAsync(string carId);
     Task<List<CarDto>> GetCarsBySellerIdAsync(string sellerId);
     Task<string> AddCarAsync(CarCreateRequest request, string sellerId);
+    Task<bool> MarkAsSoldAsync(string carId, string sellerId);
+    Task<bool> RenewCarAsync(string carId, string sellerId);
 }

@@ -77,6 +77,73 @@
                             <p class="car-desc">@car.CarDescription</p>
                         </div>
                     </a>
+                    <div class="listing-actions">
+                        <div class="listing-status">
+                            @if (car.IsSold)
+                            {
+                                <span class="status-badge status-sold">تم البيع</span>
+                            }
+                            else if (car.IsExpired)
+                            {
+                                <span class="status-badge status-expired">انتهى الإعلان</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-active">نشط</span>
+                                <span class="days-left">@DaysLeftText(car)</span>
+                            }
+                        </div>
+
+                        @if (car.IsSold)
+                        {
+                            <span class="sold-at">
+                                تم البيع في @(car.SoldAt?.ToString("yyyy/MM/dd"))
+                            </span>
+                        }
+                        else if (car.NeedsRenewalPrompt)
+                        {
+                            <div class="renewal-prompt" role="status">
+                                <span>هل ما زالت السيارة متاحة؟</span>
+
+                                <div class="prompt-actions">
+                                    <button type="button"
+                                            class="btn btn-renew"
+                                            disabled="@IsBusy(car.CarId)"
+                                            @onclick="() => RenewAsync(car)">
+                                        تجديد الإعلان
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-sold"
+                                            disabled="@IsBusy(car.CarId)"
+                                            @onclick="() => MarkSoldAsync(car)">
+                                        تم البيع
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="prompt-actions">
+                                @if (car.IsExpired)
+                                {
+                                    <button type="button"
+                                            class="btn btn-renew"
+                                            disabled="@IsBusy(car.CarId)"
+                                            @onclick="() => RenewAsync(car)">
+                                        تجديد الإعلان
+                                    </button>
+                                }
+
+                                <button type="button"
+                                        class="btn btn-sold"
+                                        disabled="@IsBusy(car.CarId)"
+                                        @onclick="() => MarkSoldAsync(car)">
+                                    تم البيع
+                                </button>
+                            </div>
+                        }
+                    </div>
                 </div>
             }
         }
@@ -96,6 +163,54 @@
 
     private bool isLoading = true;
     private string? errorMessage;
+    private string? actionError;
+
+    private readonly HashSet<string> busyCars = new();
+
+    private static string DaysLeftText(CarDto car) =>
+        car.DaysLeft <= 0 ? "انتهى الإعلان" : $"متبق {car.DaysLeft} يوم";
+
+    private bool IsBusy(string carId) => busyCars.Contains(carId);
+
+    private async Task PostCarActionAsync(CarDto car, string action, string errorMessageOnFailure)
+    {
+        if (!busyCars.Add(car.CarId))
+            return;
+
+        actionError = null;
+
+        try
+        {
+            var response = await Http.PostAsync($"cars/{Uri.EscapeDataString(car.CarId)}/{action}", content: null);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            await LoadCarsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.Error.WriteLine(ex);
+            actionError = errorMessageOnFailure;
+        }
+        finally
+        {
+            busyCars.Remove(car.CarId);
+        }
+    }
+
+    private async Task MarkSoldAsync(CarDto car)
+    {
+        await PostCarActionAsync(car, "sold", "تعذر تغيير حالة السيارة، حاول مرة أخرى.");
+    }
+    private async Task RenewAsync(CarDto car)
+    {
+        await PostCarActionAsync(car, "renew", "تعذر تغيير حالة السيارة، حاول مرة أخرى.");
+    }
 
     protected override async Task OnInitializedAsync()
     {
